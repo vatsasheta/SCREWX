@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic-Tac-Toe — ScrewX</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.php" class="logo">
+    <span class="logo-box">SX</span><span class="logo-text">ScrewX</span>
+  </a>
+  <ul class="nav-links"><li><a href="../index.php#games">All Games</a></li></ul>
+</nav>
+
+<div class="game-page">
+  <div class="game-header">
+    <div class="game-header-left">
+      <a href="../index.php" class="back-btn">← Back</a>
+      <div class="game-title-wrap">
+        <div class="game-icon-badge">❌</div>
+        <h1>Tic-Tac-Toe</h1>
+      </div>
+    </div>
+    <div class="game-meta">
+      <div class="score-box"><span class="lbl">X WINS</span><span class="val" id="xw">0</span></div>
+      <div class="score-box"><span class="lbl">O WINS</span><span class="val" id="ow">0</span></div>
+      <div class="score-box"><span class="lbl">DRAWS</span><span class="val" id="dw">0</span></div>
+    </div>
+  </div>
+
+  <div class="game-area">
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btn2p" onclick="setMode('2p')">2 Players</button>
+      <button class="mode-btn" id="btnAI" onclick="setMode('ai')">vs AI</button>
+    </div>
+    <p class="ttt-status" id="status">X's turn</p>
+    <div class="ttt-board" id="board"></div>
+    <div class="game-controls">
+      <button class="btn-game primary" onclick="resetBoard()">New Game</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="overlay-box">
+    <h2 id="oTitle">X Wins!</h2>
+    <p id="oMsg">Well played!</p>
+    <br>
+    <div class="overlay-btns">
+      <button class="btn-game primary" onclick="resetBoard()">Play Again</button>
+      <a href="../index.php" class="btn-game">Home</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const WINS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board,current,mode,xw,ow,dw,over;
+xw=ow=dw=0; mode='2p';
+
+function setMode(m){
+  mode=m;
+  document.getElementById('btn2p').classList.toggle('active',m==='2p');
+  document.getElementById('btnAI').classList.toggle('active',m==='ai');
+  resetBoard();
+}
+
+function resetBoard(){
+  board=Array(9).fill(''); current='X'; over=false;
+  document.getElementById('overlay').classList.add('hidden');
+  document.getElementById('status').textContent="X's turn";
+  render();
+}
+
+function render(){
+  const el=document.getElementById('board');
+  el.innerHTML='';
+  board.forEach((v,i)=>{
+    const c=document.createElement('div');
+    c.className='ttt-cell'+(v?' taken':'');
+    if(v) c.classList.add(v.toLowerCase());
+    c.textContent=v;
+    if(!v&&!over) c.onclick=()=>play(i);
+    el.appendChild(c);
+  });
+}
+
+function play(i){
+  if(board[i]||over) return;
+  board[i]=current;
+  render();
+  const winner=checkWin();
+  if(winner) return finish(winner);
+  if(board.every(v=>v)) return finish('draw');
+  current=current==='X'?'O':'X';
+  document.getElementById('status').textContent=`${current}'s turn`;
+  if(mode==='ai'&&current==='O') setTimeout(aiMove,380);
+}
+
+function aiMove(){
+  const res=minimax([...board],'O');
+  play(res.idx);
+}
+
+function minimax(b,p){
+  const w=winner(b);
+  if(w==='O') return{score:10};
+  if(w==='X') return{score:-10};
+  if(b.every(v=>v)) return{score:0};
+  const moves=[];
+  b.forEach((v,i)=>{
+    if(!v){
+      const nb=[...b]; nb[i]=p;
+      const r=minimax(nb,p==='O'?'X':'O');
+      moves.push({idx:i,score:r.score});
+    }
+  });
+  return moves.reduce((best,m)=>p==='O'?(m.score>best.score?m:best):(m.score<best.score?m:best),moves[0]);
+}
+
+function winner(b){
+  for(const[a,c,d]of WINS) if(b[a]&&b[a]===b[c]&&b[a]===b[d]) return b[a];
+  return null;
+}
+
+function checkWin(){
+  for(const combo of WINS){
+    const[a,b,c]=combo;
+    if(board[a]&&board[a]===board[b]&&board[a]===board[c]){
+      combo.forEach(i=>document.querySelectorAll('.ttt-cell')[i].classList.add('win'));
+      return board[a];
+    }
+  }
+  return null;
+}
+
+function finish(res){
+  over=true;
+  if(res==='draw'){
+    dw++;
+    document.getElementById('dw').textContent=dw;
+    document.getElementById('oTitle').textContent="It's a Draw!";
+    document.getElementById('oMsg').textContent='Perfectly matched.';
+  } else {
+    if(res==='X'){xw++;document.getElementById('xw').textContent=xw;}
+    else{ow++;document.getElementById('ow').textContent=ow;}
+    document.getElementById('oTitle').textContent=`${res} Wins! 🎉`;
+    document.getElementById('oMsg').textContent='Nice game!';
+  }
+  setTimeout(()=>document.getElementById('overlay').classList.remove('hidden'),500);
+}
+
+resetBoard();
+</script>
+</body>
+</html>

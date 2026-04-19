@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Wordle — ScrewX</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.php" class="logo">
+    <span class="logo-box">SX</span><span class="logo-text">ScrewX</span>
+  </a>
+  <ul class="nav-links"><li><a href="../index.php#games">All Games</a></li></ul>
+</nav>
+
+<div class="game-page">
+  <div class="game-header">
+    <div class="game-header-left">
+      <a href="../index.php" class="back-btn">← Back</a>
+      <div class="game-title-wrap">
+        <div class="game-icon-badge">📝</div>
+        <h1>Wordle</h1>
+      </div>
+    </div>
+    <div class="game-meta">
+      <div class="score-box"><span class="lbl">TRIES</span><span class="val" id="tries">0/6</span></div>
+      <div class="score-box"><span class="lbl">WINS</span><span class="val" id="wins">0</span></div>
+    </div>
+  </div>
+
+  <div class="game-area">
+    <div class="wordle-msg" id="msg"></div>
+    <div class="wordle-grid" id="wGrid"></div>
+    <div style="height:14px"></div>
+    <div class="wordle-keyboard" id="wKb"></div>
+    <div class="game-controls" style="margin-top:10px">
+      <button class="btn-game primary" onclick="newGame()">New Word</button>
+    </div>
+    <p class="hint-text">Guess the 5-letter word in 6 tries</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="overlay-box">
+    <h2 id="oTitle">You Win! 🎉</h2>
+    <p>The word was</p>
+    <span class="overlay-score" id="oWord" style="font-size:38px;letter-spacing:4px"></span>
+    <br>
+    <div class="overlay-btns">
+      <button class="btn-game primary" onclick="newGame()">Next Word</button>
+      <a href="../index.php" class="btn-game">Home</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const WORDS=["ABOUT","ABOVE","ABUSE","ACTOR","ACUTE","ADMIT","ADOPT","ADULT","AFTER","AGAIN","AGENT","AGREE","AHEAD","ALARM","ALBUM","ALERT","ALIGN","ALIKE","ALIVE","ALLOW","ALONE","ALONG","ALTER","ANGEL","ANGER","ANGLE","ANGRY","ANIME","ANKLE","APART","APPLE","APPLY","ARGUE","ARISE","ARMOR","AROMA","ARROW","ASIDE","ASKED","ASSET","ATLAS","ATTIC","AUDIO","AUDIT","AWAKE","AWARD","AWARE","AWFUL","BAKER","BASIC","BATCH","BEACH","BEARD","BEAST","BEGAN","BEGIN","BEING","BELOW","BENCH","BIBLE","BIRDS","BIRTH","BLACK","BLADE","BLAME","BLANK","BLAST","BLAZE","BLEED","BLEND","BLESS","BLIND","BLOCK","BLOOD","BLOWN","BLUES","BLUNT","BOARD","BOOST","BOUND","BRAIN","BRAND","BRAVE","BREAD","BREAK","BRIDE","BRIEF","BRING","BRISK","BROAD","BROKE","BROWN","BRUSH","BUILD","BUILT","BURST","BUYER","CANDY","CARRY","CATCH","CAUSE","CEDAR","CHAIN","CHAIR","CHAOS","CHASE","CHEAP","CHECK","CHEEK","CHEST","CHIEF","CHILD","CLAIM","CLASH","CLASS","CLEAN","CLEAR","CLICK","CLIFF","CLING","CLOCK","CLONE","CLOSE","CLOTH","CLOUD","COACH","CORAL","COUNT","COURT","COVER","CRACK","CRAFT","CRANE","CRASH","CRAZY","CREAM","CREEK","CRIME","CROSS","CROWD","CROWN","CRUEL","CRUSH","CURVE","CYCLE","DAILY","DANCE","DECAY","DELTA","DENSE","DEPTH","DIGIT","DRAIN","DRAMA","DRANK","DREAM","DRIED","DRILL","DRINK","DRIVE","DROVE","DRUNK","EAGER","EAGLE","EARLY","EARTH","EIGHT","ELECT","ELITE","EMPTY","ENEMY","ENJOY","ENTER","ENTRY","EQUAL","ERROR","ESSAY","EXACT","EXIST","EXTRA","FAINT","FAITH","FALSE","FANCY","FAULT","FEAST","FENCE","FEVER","FIELD","FIFTH","FIFTY","FIGHT","FLAIR","FLAME","FLASH","FLASK","FLESH","FLOAT","FLOOD","FLOOR","FLOUR","FLUID","FLUSH","FLUTE","FOCUS","FORCE","FORGE","FORTH","FORUM","FOUND","FRAME","FRANK","FREED","FRESH","FRONT","FROST","FROWN","FULLY","FUNDS","FUNNY","FUZZY","GENRE","GHOST","GIANT","GIVEN","GLASS","GLOBE","GLORY","GOING","GRACE","GRADE","GRAND","GRANT","GRAPE","GRASP","GRASS","GRAVE","GREAT","GREED","GREEN","GRIEF","GROAN","GROSS","GROUP","GROVE","GROWN","GUARD","GUESS","GUIDE","GUILD","GUILT","HAPPY","HARSH","HASTE","HAVEN","HEART","HEAVY","HINGE","HONOR","HORSE","HOTEL","HOUSE","HUMAN","HUMOR","HURRY","IMAGE","INDIE","INNER","INPUT","INTER","INTRO","ISSUE","JEWEL","JOINT","JUDGE","JUICE","JUICY","KNACK","KNIFE","KNOCK","KNOWN","LASER","LATER","LAUGH","LAYER","LEARN","LEGAL","LEMON","LEVEL","LIGHT","LIMIT","LINEN","LOCAL","LODGE","LOGIC","LOOSE","LOVER","LOWER","LUCKY","LUNAR","MAGIC","MAJOR","MAKER","MAPLE","MATCH","MEDIA","MERCY","MERIT","METAL","MIGHT","MIXER","MODEL","MONTH","MORAL","MOUSE","MOVIE","MUSIC","NOBLE","NOISE","NORTH","NOVEL","NURSE","OCEAN","ORBIT","ORDER","ORGAN","OUTER","OWNED","OWNER","PAINT","PANEL","PANIC","PAPER","PARTY","PATCH","PAUSE","PEACE","PEARL","PENNY","PHASE","PHONE","PIANO","PIXEL","PIZZA","PLACE","PLAIN","PLANE","PLANT","PLATE","PLAZA","POINT","POLAR","POPPY","POWER","PRESS","PRICE","PRIDE","PRIME","PRINT","PRIZE","PROBE","PROVE","PULSE","PUNCH","PURSE","QUEEN","QUEST","QUICK","QUIET","QUOTA","QUOTE","RADAR","RADIO","RAISE","RALLY","RANGE","RAPID","RAVEN","REACH","READY","REALM","REBEL","REIGN","RELAX","REPAY","RESET","RIDER","RIDGE","RIFLE","RIGID","RISKY","RIVAL","RIVER","ROBOT","ROCKY","ROUGH","ROUND","RULER","RUSTY","SAINT","SAUCE","SCENE","SCOPE","SCORE","SCOUT","SENSE","SERVE","SETUP","SEVEN","SHADE","SHAFT","SHAKE","SHALL","SHAME","SHAPE","SHARE","SHARK","SHARP","SHEEP","SHELF","SHELL","SHIFT","SHINE","SHIRT","SHOCK","SHOOT","SHORT","SHOUT","SIGMA","SKILL","SKULL","SLATE","SLEEP","SLIDE","SLOPE","SMART","SMASH","SMILE","SMOKE","SNAKE","SOLAR","SOLID","SOLVE","SORRY","SOUTH","SPACE","SPARE","SPARK","SPEAK","SPELL","SPEND","SPINE","SPLIT","SPOKE","SQUAD","STAFF","STAIN","STAIR","STAKE","STAND","STARE","STARK","START","STATE","STEAM","STEEL","STERN","STICK","STIFF","STILL","STOCK","STONE","STOOD","STORM","STORY","STRAW","STRIP","STUCK","STUDY","STYLE","SUGAR","SUITE","SUNNY","SUPER","SURGE","SWEAR","SWEEP","SWEET","SWIFT","SWIRL","SWORD","TABLE","TAKEN","TASTE","TEACH","TEARS","TENSE","TERMS","THICK","THINK","THIRD","THOSE","THREE","THROW","TIGER","TIGHT","TIMER","TIRED","TITLE","TODAY","TOKEN","TOUGH","TOWER","TRACK","TRADE","TRAIL","TRAIN","TRAIT","TRASH","TREAT","TREND","TRIAL","TRIBE","TRICK","TRIED","TRUCK","TRULY","TRUNK","TRUST","TRUTH","TUTOR","TWICE","TWIST","ULTRA","UNCLE","UNDER","UNION","UNITE","UNTIL","UPPER","URBAN","UTTER","VALID","VALUE","VAPOR","VAULT","VERSE","VITAL","VOCAL","VOICE","WASTE","WATCH","WATER","WEARY","WEAVE","WEIRD","WHEAT","WHILE","WHOLE","WHOSE","WINDY","WITCH","WOMAN","WORLD","WORSE","WORTH","WOULD","WRATH","WRITE","WRONG","YEARN","YIELD","YOUNG","YOUTH","ZEBRA"];
+const ROWS=[['Q','W','E','R','T','Y','U','I','O','P'],['A','S','D','F','G','H','J','K','L'],['ENTER','Z','X','C','V','B','N','M','⌫']];
+let target,guesses,current,over,wins;
+wins=parseInt(localStorage.getItem('sx_wordle_wins')||'0');
+
+function newGame(){
+  target=WORDS[Math.floor(Math.random()*WORDS.length)];
+  guesses=[]; current=''; over=false;
+  document.getElementById('overlay').classList.add('hidden');
+  document.getElementById('msg').textContent='';
+  document.getElementById('wins').textContent=wins;
+  document.getElementById('tries').textContent='0/6';
+  renderGrid(); renderKb();
+}
+
+function renderGrid(){
+  const el=document.getElementById('wGrid');
+  el.innerHTML='';
+  for(let r=0;r<6;r++){
+    const row=document.createElement('div');
+    row.className='wordle-row';
+    for(let c=0;c<5;c++){
+      const tile=document.createElement('div');
+      tile.className='wordle-tile';
+      tile.id=`t${r}${c}`;
+      if(r<guesses.length){
+        const g=guesses[r];
+        tile.textContent=g[c].letter;
+        tile.classList.add(g[c].state);
+      } else if(r===guesses.length){
+        tile.textContent=current[c]||'';
+        if(current[c]) tile.classList.add('filled');
+      }
+      row.appendChild(tile);
+    }
+    el.appendChild(row);
+  }
+}
+
+function renderKb(){
+  const el=document.getElementById('wKb');
+  el.innerHTML='';
+  ROWS.forEach(row=>{
+    const rowEl=document.createElement('div');
+    rowEl.className='kb-row';
+    row.forEach(key=>{
+      const btn=document.createElement('button');
+      btn.className='kb-key'+(key.length>1?' wide':'');
+      btn.id='kb-'+key;
+      btn.textContent=key;
+      btn.addEventListener('click',()=>handleKey(key));
+      const st=getKeyState(key);
+      if(st) btn.classList.add(st);
+      rowEl.appendChild(btn);
+    });
+    el.appendChild(rowEl);
+  });
+}
+
+function getKeyState(key){
+  const order=['correct','present','absent'];
+  let best=null;
+  guesses.forEach(g=>g.forEach(t=>{
+    if(t.letter===key){
+      const ci=order.indexOf(t.state);
+      const bi=best?order.indexOf(best):99;
+      if(ci<bi) best=t.state;
+    }
+  }));
+  return best;
+}
+
+function handleKey(key){
+  if(over) return;
+  if(key==='⌫'||key==='Backspace'){current=current.slice(0,-1);}
+  else if(key==='ENTER'||key==='Enter'){
+    if(current.length<5){showMsg('Not enough letters');return;}
+    if(!WORDS.includes(current)){showMsg('Not in word list');return;}
+    submitGuess(); return;
+  } else if(/^[A-Z]$/.test(key)&&current.length<5){
+    current+=key;
+  }
+  renderGrid();
+}
+
+function submitGuess(){
+  const result=[];
+  const ta=target.split('');
+  const ga=current.split('');
+  const used=Array(5).fill(false);
+  // pass 1 correct
+  ga.forEach((l,i)=>{if(l===ta[i]){result[i]={letter:l,state:'correct'};used[i]=true;}});
+  // pass 2 present/absent
+  ga.forEach((l,i)=>{
+    if(result[i]) return;
+    const fi=ta.findIndex((t,ti)=>t===l&&!used[ti]);
+    if(fi!==-1){result[i]={letter:l,state:'present'};used[fi]=true;}
+    else result[i]={letter:l,state:'absent'};
+  });
+  guesses.push(result);
+  const tryNum=guesses.length;
+  document.getElementById('tries').textContent=`${tryNum}/6`;
+  current='';
+  // animate
+  result.forEach((r,i)=>{
+    setTimeout(()=>{
+      const tile=document.getElementById(`t${tryNum-1}${i}`);
+      tile.textContent=r.letter;
+      tile.classList.add('flip');
+      setTimeout(()=>{tile.classList.remove('flip');tile.classList.add(r.state);},250);
+    },i*80);
+  });
+  setTimeout(()=>{
+    renderKb();
+    if(result.every(r=>r.state==='correct')){
+      wins++; localStorage.setItem('sx_wordle_wins',wins);
+      over=true;
+      const msgs=['Genius!','Excellent!','Great job!','Nice!','Phew!','Survived!'];
+      document.getElementById('oTitle').textContent=msgs[tryNum-1]||'You Win!';
+      document.getElementById('oWord').textContent=target;
+      setTimeout(()=>document.getElementById('overlay').classList.remove('hidden'),600);
+    } else if(guesses.length===6){
+      over=true;
+      document.getElementById('oTitle').textContent='Game Over 😔';
+      document.getElementById('oWord').textContent=target;
+      setTimeout(()=>document.getElementById('overlay').classList.remove('hidden'),600);
+    } else renderGrid();
+  },5*80+360);
+}
+
+function showMsg(m){
+  document.getElementById('msg').textContent=m;
+  setTimeout(()=>document.getElementById('msg').textContent='',1800);
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey) return;
+  if(e.key==='Enter'||e.key==='Backspace'){handleKey(e.key);return;}
+  if(/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toUpperCase());
+});
+
+newGame();
+</script>
+</body>
+</html>

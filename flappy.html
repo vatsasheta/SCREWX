@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flappy Bird — ScrewX</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.php" class="logo">
+    <span class="logo-box">SX</span><span class="logo-text">ScrewX</span>
+  </a>
+  <ul class="nav-links"><li><a href="../index.php#games">All Games</a></li></ul>
+</nav>
+
+<div class="game-page">
+  <div class="game-header">
+    <div class="game-header-left">
+      <a href="../index.php" class="back-btn">← Back</a>
+      <div class="game-title-wrap">
+        <div class="game-icon-badge">🐦</div>
+        <h1>Flappy Bird</h1>
+      </div>
+    </div>
+    <div class="game-meta">
+      <div class="score-box"><span class="lbl">SCORE</span><span class="val" id="score">0</span></div>
+      <div class="score-box"><span class="lbl">BEST</span><span class="val" id="best">0</span></div>
+    </div>
+  </div>
+
+  <div class="game-area">
+    <canvas id="canvas" width="360" height="500"></canvas>
+    <p class="hint-text">Click · Tap · Space to flap · Dodge the pipes!</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="overlay-box">
+    <h2 id="oTitle">Game Over</h2>
+    <p>Your score</p>
+    <span class="overlay-score" id="oScore">0</span>
+    <div class="overlay-btns">
+      <button class="btn-game primary" onclick="restart()">Play Again</button>
+      <a href="../index.php" class="btn-game">Home</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+const W=360,H=500;
+const GRAVITY=0.38,FLAP=-7.2,GAP=145,PW=52,SPEED=2.4;
+let bird,pipes,score,best,running,raf,started;
+best=parseInt(localStorage.getItem('sx_flappy')||'0');
+document.getElementById('best').textContent=best;
+
+function init(){
+  bird={x:80,y:H/2,vy:0,r:14};
+  pipes=[]; score=0; started=false; running=false;
+  document.getElementById('score').textContent=0;
+  document.getElementById('overlay').classList.add('hidden');
+  if(raf) cancelAnimationFrame(raf);
+  draw();
+}
+
+function restart(){init();}
+
+function flap(){
+  if(!started){started=true;running=true;loop();}
+  bird.vy=FLAP;
+}
+
+function spawnPipe(){
+  const top=60+Math.random()*(H-GAP-120);
+  pipes.push({x:W+10,top,scored:false});
+}
+
+function loop(){
+  if(!running) return;
+  update(); draw();
+  raf=requestAnimationFrame(loop);
+}
+
+function update(){
+  bird.vy+=GRAVITY;
+  bird.y+=bird.vy;
+  if(bird.y-bird.r<=0||bird.y+bird.r>=H) return die();
+  if(!pipes.length||pipes[pipes.length-1].x<W-200) spawnPipe();
+  for(let p of pipes){
+    p.x-=SPEED;
+    if(!p.scored&&p.x+PW<bird.x){
+      p.scored=true; score++;
+      document.getElementById('score').textContent=score;
+      if(score>best){best=score;localStorage.setItem('sx_flappy',best);document.getElementById('best').textContent=best;}
+    }
+    if(bird.x+bird.r>p.x&&bird.x-bird.r<p.x+PW){
+      if(bird.y-bird.r<p.top||bird.y+bird.r>p.top+GAP) return die();
+    }
+  }
+  pipes=pipes.filter(p=>p.x+PW>0);
+}
+
+function die(){
+  running=false;
+  cancelAnimationFrame(raf); raf=null;
+  document.getElementById('oTitle').textContent=score>8?'Nice Run! 🎉':'Game Over';
+  document.getElementById('oScore').textContent=score;
+  setTimeout(()=>document.getElementById('overlay').classList.remove('hidden'),400);
+}
+
+function draw(){
+  // Sky
+  ctx.fillStyle='#0f1a2e'; ctx.fillRect(0,0,W,H);
+  // Stars
+  ctx.fillStyle='rgba(255,255,255,0.4)';
+  [[40,30],[120,80],[200,20],[300,60],[80,150],[250,100],[160,200],[320,170]].forEach(([x,y])=>ctx.fillRect(x,y,2,2));
+  // Pipes
+  pipes.forEach(p=>{
+    ctx.fillStyle='#15803d';
+    ctx.beginPath(); ctx.roundRect(p.x,0,PW,p.top-12,[0,0,4,4]); ctx.fill();
+    ctx.fillStyle='#166534';
+    ctx.fillRect(p.x-4,p.top-26,PW+8,26);
+    const by=p.top+GAP;
+    ctx.fillStyle='#166534';
+    ctx.fillRect(p.x-4,by,PW+8,26);
+    ctx.fillStyle='#15803d';
+    ctx.beginPath(); ctx.roundRect(p.x,by+26,PW,H-by-26,[4,4,0,0]); ctx.fill();
+  });
+  // Ground
+  ctx.fillStyle='#1a3a1a'; ctx.fillRect(0,H-22,W,22);
+  // Bird
+  ctx.save();
+  ctx.translate(bird.x,bird.y);
+  ctx.rotate(Math.min(Math.max(bird.vy*0.06,-0.5),1.0));
+  ctx.fillStyle='#fbbf24';
+  ctx.beginPath(); ctx.ellipse(0,0,bird.r+2,bird.r,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#f59e0b';
+  ctx.beginPath(); ctx.ellipse(-4,4,8,5,-0.3,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(6,-3,5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(8,-3,2.5,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+  // Start hint
+  if(!started){
+    ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff'; ctx.font='bold 15px Inter,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Click / Tap / Space to Start',W/2,H/2);
+    ctx.font='13px Inter,sans-serif'; ctx.fillStyle='rgba(255,255,255,0.55)';
+    ctx.fillText('Every tap makes the bird flap',W/2,H/2+26);
+  }
+}
+
+canvas.addEventListener('click',flap);
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();flap();}});
+document.addEventListener('touchstart',e=>{e.preventDefault();flap();},{passive:false});
+
+init();
+</script>
+</body>
+</html>

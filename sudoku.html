@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sudoku — ScrewX</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.php" class="logo">
+    <span class="logo-box">SX</span><span class="logo-text">ScrewX</span>
+  </a>
+  <ul class="nav-links"><li><a href="../index.php#games">All Games</a></li></ul>
+</nav>
+
+<div class="game-page">
+  <div class="game-header">
+    <div class="game-header-left">
+      <a href="../index.php" class="back-btn">← Back</a>
+      <div class="game-title-wrap">
+        <div class="game-icon-badge">🔷</div>
+        <h1>Sudoku</h1>
+      </div>
+    </div>
+    <div class="game-meta">
+      <div class="score-box"><span class="lbl">ERRORS</span><span class="val" id="errors">0</span></div>
+      <div class="score-box"><span class="lbl">MODE</span><span class="val" id="diffLabel" style="font-size:13px;padding-top:3px">Easy</span></div>
+    </div>
+  </div>
+
+  <div class="game-area">
+    <div class="sudoku-board" id="board"></div>
+    <div class="sudoku-numpad" id="numpad"></div>
+    <div class="game-controls">
+      <button class="btn-game" onclick="setDiff('easy')">Easy</button>
+      <button class="btn-game" onclick="setDiff('medium')">Medium</button>
+      <button class="btn-game" onclick="setDiff('hard')">Hard</button>
+      <button class="btn-game primary" onclick="newGame()">New Puzzle</button>
+    </div>
+    <p class="hint-text">Click a cell then type a number · Arrow keys to navigate</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="overlay-box">
+    <h2>Solved! 🎉</h2>
+    <p>Completed with</p>
+    <span class="overlay-score" id="oErrors">0</span>
+    <p style="margin-top:-14px;font-size:14px;color:var(--muted)">errors</p>
+    <br>
+    <div class="overlay-btns">
+      <button class="btn-game primary" onclick="newGame()">New Puzzle</button>
+      <a href="../index.php" class="btn-game">Home</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const PUZZLES={
+  easy:[
+    ['530070000600195000098000060800060003400803001700020006060000280000419005000080079',
+     '534678912672195348198342567859761423426853791713924856961537284287419635345286179'],
+    ['200080300060070084030500209000105408000000000402706000507009020080050060004080001',
+     '246189357169473584738524209973615428851962743425738916517396821382451967694287135'],
+  ],
+  medium:[
+    ['000260701680070090190004500820100040004602900050003028009300074040050036703018000',
+     '435269781682571493197834562826195347374682915951743628519326874248957136763418259'],
+    ['000000907000420180000705026100904000050000040000507009920108000034059000507000000',
+     '246138957359426187817953426163984275452671843978527369925318764134769582587642931'],
+  ],
+  hard:[
+    ['800000000003600000070090200060005300400803001005060070000080007000700080006000400',
+     '812753649943682175675491283269145378486893712357268491194837526528379864731624957'],
+    ['000000012000035000000600070700000300000400800100000000000120000080000040050000600',
+     '693784512487235961125619873712968345356471829948523716234157698879346254561892437'],
+  ]
+};
+
+let board,solution,given,selected,errors,diff;
+diff='easy';
+
+function setDiff(d){
+  diff=d;
+  document.getElementById('diffLabel').textContent=d.charAt(0).toUpperCase()+d.slice(1);
+  newGame();
+}
+
+function newGame(){
+  const pool=PUZZLES[diff];
+  const [puz,sol]=pool[Math.floor(Math.random()*pool.length)];
+  board=puz.split('').map(Number);
+  solution=sol.split('').map(Number);
+  given=board.map(v=>v!==0);
+  selected=null; errors=0;
+  document.getElementById('errors').textContent=0;
+  document.getElementById('overlay').classList.add('hidden');
+  renderBoard(); renderNumpad();
+}
+
+function renderBoard(){
+  const el=document.getElementById('board');
+  el.innerHTML='';
+  board.forEach((val,i)=>{
+    const cell=document.createElement('div');
+    cell.className='su-cell'+(given[i]?' given':' editable');
+    if(val) cell.textContent=val;
+    if(selected===i) cell.classList.add('selected');
+    if(selected!==null&&selected!==i){
+      const sr=Math.floor(selected/9),sc=selected%9;
+      const r=Math.floor(i/9),c=i%9;
+      const sb=Math.floor(sr/3)*3+Math.floor(sc/3);
+      const ib=Math.floor(r/3)*3+Math.floor(c/3);
+      if(r===sr||c===sc||sb===ib) cell.classList.add('highlight');
+    }
+    if(!given[i]&&val&&val!==solution[i]) cell.classList.add('error');
+    cell.addEventListener('click',()=>{selected=i;renderBoard();});
+    el.appendChild(cell);
+  });
+}
+
+function renderNumpad(){
+  const el=document.getElementById('numpad');
+  el.innerHTML='';
+  for(let n=1;n<=9;n++){
+    const btn=document.createElement('button');
+    btn.className='num-btn';
+    btn.textContent=n;
+    btn.addEventListener('click',()=>placeNum(n));
+    el.appendChild(btn);
+  }
+  const clr=document.createElement('button');
+  clr.className='num-btn';
+  clr.textContent='✕';
+  clr.addEventListener('click',()=>placeNum(0));
+  el.appendChild(clr);
+}
+
+function placeNum(n){
+  if(selected===null||given[selected]) return;
+  if(n&&board[selected]===n){board[selected]=0;renderBoard();return;}
+  if(n&&board[selected]!==solution[selected]&&n!==solution[selected]){
+    errors++;
+    document.getElementById('errors').textContent=errors;
+  }
+  board[selected]=n;
+  renderBoard();
+  if(board.every((v,i)=>v===solution[i])){
+    setTimeout(()=>{
+      document.getElementById('oErrors').textContent=errors;
+      document.getElementById('overlay').classList.remove('hidden');
+    },300);
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(/^[1-9]$/.test(e.key)) placeNum(parseInt(e.key));
+  if(e.key==='Backspace'||e.key==='Delete'||e.key==='0') placeNum(0);
+  if(e.key==='ArrowRight'&&selected!==null){selected=Math.min(80,selected+1);renderBoard();}
+  if(e.key==='ArrowLeft' &&selected!==null){selected=Math.max(0,selected-1);renderBoard();}
+  if(e.key==='ArrowDown' &&selected!==null){selected=Math.min(80,selected+9);renderBoard();}
+  if(e.key==='ArrowUp'   &&selected!==null){selected=Math.max(0,selected-9);renderBoard();}
+});
+
+newGame();
+</script>
+</body>
+</html>

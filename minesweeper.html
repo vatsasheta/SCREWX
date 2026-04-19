@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Minesweeper — ScrewX</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.php" class="logo">
+    <span class="logo-box">SX</span><span class="logo-text">ScrewX</span>
+  </a>
+  <ul class="nav-links"><li><a href="../index.php#games">All Games</a></li></ul>
+</nav>
+
+<div class="game-page">
+  <div class="game-header">
+    <div class="game-header-left">
+      <a href="../index.php" class="back-btn">← Back</a>
+      <div class="game-title-wrap">
+        <div class="game-icon-badge">💣</div>
+        <h1>Minesweeper</h1>
+      </div>
+    </div>
+    <div class="game-meta">
+      <div class="score-box"><span class="lbl">MINES</span><span class="val" id="mineCount">10</span></div>
+      <div class="score-box"><span class="lbl">FLAGS</span><span class="val" id="flagCount">0</span></div>
+    </div>
+  </div>
+
+  <div class="game-area">
+    <div class="diff-btns">
+      <button class="diff-btn active" onclick="setDiff('easy')">Easy</button>
+      <button class="diff-btn" onclick="setDiff('medium')">Medium</button>
+      <button class="diff-btn" onclick="setDiff('hard')">Hard</button>
+    </div>
+    <div class="ms-grid" id="msGrid"></div>
+    <div class="game-controls">
+      <button class="btn-game primary" onclick="newGame()">New Game</button>
+    </div>
+    <p class="hint-text">Left click to reveal · Right click to flag a mine</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="overlay-box">
+    <h2 id="oTitle">Boom! 💥</h2>
+    <p id="oMsg">You hit a mine.</p>
+    <br>
+    <div class="overlay-btns">
+      <button class="btn-game primary" onclick="newGame()">Try Again</button>
+      <a href="../index.php" class="btn-game">Home</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const DIFFS={easy:{rows:9,cols:9,mines:10},medium:{rows:12,cols:12,mines:25},hard:{rows:16,cols:16,mines:50}};
+let diff='easy',cfg=DIFFS.easy,grid,flags,revealed,gameOver,firstClick;
+
+function setDiff(d){
+  diff=d; cfg=DIFFS[d];
+  document.querySelectorAll('.diff-btn').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase()===d||(d==='medium'&&b.textContent==='Medium')||(d==='hard'&&b.textContent==='Hard')));
+  document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  newGame();
+}
+
+function newGame(){
+  gameOver=false; firstClick=true; flags=0; revealed=0;
+  grid=Array(cfg.rows).fill(null).map(()=>Array(cfg.cols).fill(null).map(()=>({mine:false,num:0,flagged:false,open:false})));
+  document.getElementById('mineCount').textContent=cfg.mines;
+  document.getElementById('flagCount').textContent=0;
+  document.getElementById('overlay').classList.add('hidden');
+  render();
+}
+
+function placeMines(sr,sc){
+  let placed=0;
+  while(placed<cfg.mines){
+    const r=Math.floor(Math.random()*cfg.rows),c=Math.floor(Math.random()*cfg.cols);
+    if(!grid[r][c].mine&&!(Math.abs(r-sr)<=1&&Math.abs(c-sc)<=1)){grid[r][c].mine=true;placed++;}
+  }
+  for(let r=0;r<cfg.rows;r++) for(let c=0;c<cfg.cols;c++){
+    if(!grid[r][c].mine) grid[r][c].num=nbrs(r,c).filter(([nr,nc])=>grid[nr][nc].mine).length;
+  }
+}
+
+function nbrs(r,c){
+  const n=[];
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+    if(dr||dc){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<cfg.rows&&nc>=0&&nc<cfg.cols)n.push([nr,nc]);}
+  }
+  return n;
+}
+
+function reveal(r,c){
+  const cell=grid[r][c];
+  if(cell.open||cell.flagged||gameOver) return;
+  if(firstClick){firstClick=false;placeMines(r,c);}
+  cell.open=true; revealed++;
+  if(cell.mine){
+    gameOver=true;
+    grid.forEach(row=>row.forEach(cl=>{if(cl.mine)cl.open=true;}));
+    render();
+    setTimeout(()=>{
+      document.getElementById('oTitle').textContent='Boom! 💥';
+      document.getElementById('oMsg').textContent='You hit a mine. Try again!';
+      document.getElementById('overlay').classList.remove('hidden');
+    },300);
+    return;
+  }
+  if(cell.num===0) nbrs(r,c).forEach(([nr,nc])=>reveal(nr,nc));
+  if(revealed===cfg.rows*cfg.cols-cfg.mines){
+    gameOver=true;
+    document.getElementById('oTitle').textContent='You Win! 🎉';
+    document.getElementById('oMsg').textContent='All mines avoided!';
+    setTimeout(()=>document.getElementById('overlay').classList.remove('hidden'),300);
+  }
+}
+
+function flag(r,c){
+  const cell=grid[r][c];
+  if(cell.open||gameOver) return;
+  cell.flagged=!cell.flagged;
+  flags+=cell.flagged?1:-1;
+  document.getElementById('flagCount').textContent=flags;
+  render();
+}
+
+function render(){
+  const el=document.getElementById('msGrid');
+  el.style.gridTemplateColumns=`repeat(${cfg.cols},32px)`;
+  el.innerHTML='';
+  grid.forEach((row,r)=>row.forEach((cell,c)=>{
+    const d=document.createElement('div');
+    d.className='ms-cell';
+    if(cell.open){
+      d.classList.add(cell.mine?'mine-hit':'revealed');
+      if(cell.mine) d.textContent='💣';
+      else if(cell.num){d.textContent=cell.num;d.classList.add('n'+cell.num);}
+    } else if(cell.flagged){
+      d.classList.add('flagged'); d.textContent='🚩';
+    }
+    d.addEventListener('click',()=>reveal(r,c));
+    d.addEventListener('contextmenu',e=>{e.preventDefault();flag(r,c);});
+    el.appendChild(d);
+  }));
+}
+
+newGame();
+</script>
+</body>
+</html>

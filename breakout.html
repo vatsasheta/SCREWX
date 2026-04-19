@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Breakout — ScrewX</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.php" class="logo">
+    <span class="logo-box">SX</span><span class="logo-text">ScrewX</span>
+  </a>
+  <ul class="nav-links"><li><a href="../index.php#games">All Games</a></li></ul>
+</nav>
+
+<div class="game-page">
+  <div class="game-header">
+    <div class="game-header-left">
+      <a href="../index.php" class="back-btn">← Back</a>
+      <div class="game-title-wrap">
+        <div class="game-icon-badge">🏓</div>
+        <h1>Breakout</h1>
+      </div>
+    </div>
+    <div class="game-meta">
+      <div class="score-box"><span class="lbl">SCORE</span><span class="val" id="score">0</span></div>
+      <div class="score-box"><span class="lbl">LIVES</span><span class="val" id="lives">3</span></div>
+    </div>
+  </div>
+
+  <div class="game-area">
+    <canvas id="canvas" width="480" height="380"></canvas>
+    <div class="game-controls">
+      <button class="btn-game primary" onclick="startGame()">Start Game</button>
+      <button class="btn-game" onclick="resetGame()">Reset</button>
+    </div>
+    <p class="hint-text">Move Mouse or Arrow Keys to control paddle · Break all bricks!</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="overlay-box">
+    <h2 id="oTitle">Game Over</h2>
+    <p>Your score</p>
+    <span class="overlay-score" id="oScore">0</span>
+    <div class="overlay-btns">
+      <button class="btn-game primary" onclick="startGame()">Play Again</button>
+      <a href="../index.php" class="btn-game">Home</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+const W=480,H=380;
+const COLS=10,BROWS=5,BW=40,BH=14,BPAD=4;
+const BCOLORS=['#ef4444','#f97316','#eab308','#22c55e','#3b82f6'];
+let paddle,ball,bricks,score,lives,running,raf;
+
+function makeBricks(){
+  const arr=[];
+  const startX=(W-(COLS*(BW+BPAD)-BPAD))/2;
+  for(let r=0;r<BROWS;r++) for(let c=0;c<COLS;c++){
+    arr.push({x:startX+c*(BW+BPAD),y:44+r*(BH+BPAD),alive:true,color:BCOLORS[r]});
+  }
+  return arr;
+}
+
+function init(){
+  paddle={x:W/2-50,y:H-24,w:100,h:10};
+  ball={x:W/2,y:H-60,r:7,vx:3,vy:-4};
+  bricks=makeBricks();
+  score=0;lives=3;
+  document.getElementById('score').textContent=0;
+  document.getElementById('lives').textContent=3;
+  draw();
+}
+
+function startGame(){
+  init();
+  document.getElementById('overlay').classList.add('hidden');
+  running=true;
+  if(raf) cancelAnimationFrame(raf);
+  loop();
+}
+
+function resetGame(){
+  running=false;
+  if(raf) cancelAnimationFrame(raf);
+  init();
+  document.getElementById('overlay').classList.add('hidden');
+}
+
+function loop(){if(!running)return;update();draw();raf=requestAnimationFrame(loop);}
+
+function update(){
+  ball.x+=ball.vx; ball.y+=ball.vy;
+  if(ball.x-ball.r<=0){ball.x=ball.r;ball.vx=Math.abs(ball.vx);}
+  if(ball.x+ball.r>=W){ball.x=W-ball.r;ball.vx=-Math.abs(ball.vx);}
+  if(ball.y-ball.r<=0){ball.y=ball.r;ball.vy=Math.abs(ball.vy);}
+  if(ball.y+ball.r>=H){
+    lives--;
+    document.getElementById('lives').textContent=lives;
+    if(lives<=0){running=false;showEnd('lose');return;}
+    ball={x:W/2,y:H-70,r:7,vx:3+(Math.random()-0.5)*1.5,vy:-4};
+  }
+  // Paddle hit
+  if(ball.y+ball.r>=paddle.y&&ball.y+ball.r<=paddle.y+paddle.h+4&&ball.x>=paddle.x&&ball.x<=paddle.x+paddle.w&&ball.vy>0){
+    ball.vy=-Math.abs(ball.vy);
+    ball.vx=(ball.x-(paddle.x+paddle.w/2))*0.12;
+  }
+  // Brick hit
+  let allDead=true;
+  for(let i=0;i<bricks.length;i++){
+    const b=bricks[i];
+    if(!b.alive){continue;}
+    allDead=false;
+    if(ball.x+ball.r>b.x&&ball.x-ball.r<b.x+BW&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+BH){
+      b.alive=false;
+      ball.vy*=-1;
+      score+=10;
+      document.getElementById('score').textContent=score;
+      break;
+    }
+  }
+  if(allDead){running=false;showEnd('win');}
+}
+
+function draw(){
+  ctx.fillStyle='#111'; ctx.fillRect(0,0,W,H);
+  bricks.forEach(b=>{
+    if(!b.alive) return;
+    ctx.fillStyle=b.color;
+    ctx.beginPath(); ctx.roundRect(b.x,b.y,BW,BH,3); ctx.fill();
+  });
+  // Paddle
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.roundRect(paddle.x,paddle.y,paddle.w,paddle.h,5); ctx.fill();
+  // Ball
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2); ctx.fill();
+  if(!running&&!raf){
+    ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff'; ctx.font='bold 15px Inter,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Press Start to Play',W/2,H/2);
+  }
+}
+
+function showEnd(t){
+  document.getElementById('oTitle').textContent=t==='win'?'You Win! 🎉':'Game Over';
+  document.getElementById('oScore').textContent=score;
+  document.getElementById('overlay').classList.remove('hidden');
+}
+
+canvas.addEventListener('mousemove',e=>{
+  const rect=canvas.getBoundingClientRect();
+  paddle.x=e.clientX-rect.left-paddle.w/2;
+  paddle.x=Math.max(0,Math.min(W-paddle.w,paddle.x));
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft') paddle.x=Math.max(0,paddle.x-22);
+  if(e.key==='ArrowRight') paddle.x=Math.min(W-paddle.w,paddle.x+22);
+});
+
+init();
+</script>
+</body>
+</html>
